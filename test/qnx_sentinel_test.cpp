@@ -1,5 +1,6 @@
 #include "../src/qnx_sentinel.hpp"
 
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
