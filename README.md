@@ -1,6 +1,7 @@
 # QNXGuard AI — Zero-Trust IPC Firewall & Lyapunov Safety Kernel for QNX 8.0
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![CI: C++17 & Node](https://github.com/amazing200guy1-a11y/qnxguard/actions/workflows/ci.yml/badge.svg)](https://github.com/amazing200guy1-a11y/qnxguard/actions/workflows/ci.yml)
 [![C++17 Tests: 19/19 Pass](https://img.shields.io/badge/C%2B%2B17%20Tests-19%2F19%20Pass-brightgreen)](test/qnx_sentinel_test.cpp)
 [![Node Tests: 11/11 Pass](https://img.shields.io/badge/Node%20Tests-11%2F11%20Pass-brightgreen)](test/qnxguard.test.js)
 [![Demo: YouTube](https://img.shields.io/badge/YouTube-Video%20Demo-red)](https://youtu.be/kno9UeTlR94)
@@ -34,7 +35,7 @@ QNXGuard stands directly between QNX Neutrino 8.0 client processes and safety-cr
 | **Low-level Software** | Dual-target `#ifdef __QNXNTO__` kernel IPC firewall (`ChannelCreate`, `MsgReceive`, `MsgReply`, `MsgError`, `ChannelDestroy`, `ClockCycles()`), zero heap allocation, single-pass $\mathcal{H} + \chi^2$ + EWMA DoS filter. | [qnx_sentinel.hpp](src/qnx_sentinel.hpp) |
 | **Robotics & Medical** | **Lyapunov Control Barrier Function** ($\frac{dV}{dt} + \gamma V \le 0$) with nanosecond `dt` catches smooth actuator drift spoofing in mobile robots, surgical arms, and autonomous platforms. | [qnx_sentinel_test.cpp](test/qnx_sentinel_test.cpp) |
 | **Developer Tooling & Host Tools** | Dual-target `Makefile` + deterministic host C++17 HAL parity lets engineers validate QNX 8.0 physics and IPC invariants on standard `g++` + Titanium Cockpit without hardware delays. | [Makefile](Makefile) |
-| **Best Codelab & Best QNX Tech** *(Bonus Awards)* | Step-by-step ISO 26262 implementation guide (`CODELAB.md`) + authentic `ClockCycles()` / `SYSPAGE_ENTRY(qtime)->cycles_per_sec` timing calibration. | [CODELAB.md](CODELAB.md) |
+| **Best Codelab & Best QNX Tech** *(Bonus Awards)* | Step-by-step ISO 26262 guide (`CODELAB.md`), `mlockall`/`SCHED_FIFO`, `procmgr_ability()` least-privilege sandbox, `_PULSE_CODE_DISCONNECT` pulse cleanup, `ClockCycles()`, and [qnxguard.slm](qnxguard.slm) boot manifest. | [CODELAB.md](CODELAB.md) |
 
 ---
 
@@ -98,7 +99,7 @@ Sustained sub-microsecond bursts ($\Delta t_k < 1000\text{ ns}$) immediately inv
 | :---: | :--- | :--- |
 | **1** | `make test` *(or `mingw32-make test` on Windows)* | Compiles `src/qnx_sentinel.cpp` (`-std=c++17 -O3 -Wall -Wextra -Werror`) and passes **19/19 C++17 math/safety invariants** + **11/11 Node.js tests**. |
 | **2** | `make host && ./build/qnx_sentinel` | Runs the live host IPC loop via `ChannelCreate` / `MsgReceive` / `MsgReply`, printing live Kamm %, Shannon $H$, Pearson $\chi^2$, and cryptographic audit digest. |
-| **3** | Open [dashboard.html](https://amazing200guy1-a11y.github.io/qnxguard/dashboard.html) | Explore the 4-screen **Titanium Aerospace Cockpit** (Microkernel Sentinel, 8-ECU CAN Matrix, Entropy Lab, Flight Recorder Chain). |
+| **3** | Open [dashboard.html](https://amazing200guy1-a11y.github.io/qnxguard/dashboard.html) | Explore the 5-screen **Titanium Aerospace Cockpit** (IPC Sentinel, CAN Matrix, Entropy Lab, Flight Recorder Chain, and **Physics &amp; CBF Safety Lab**). |
 
 ---
 

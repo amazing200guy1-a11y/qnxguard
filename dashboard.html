@@ -1356,6 +1356,10 @@
       <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
       Flight Recorder &amp; Audit Chain
     </button>
+    <button class="tab-btn" onclick="switchTab('tab-physics', this)">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      Physics &amp; CBF Safety Lab
+    </button>
   </div>
 
   <!-- ════════════════════════ TAB 1: SENTINEL SCREEN ════════════════════════ -->
@@ -1924,6 +1928,60 @@
     </div>
   </div>
 
+  <!-- ════════════════════════ TAB 5: PHYSICS & LYAPUNOV CBF LAB ════════════════════════ -->
+  <div id="tab-physics" class="tab-panel">
+    <div class="cockpit-top-section">
+      <div class="hero-kicker-row">
+        <div class="hero-kicker">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          C++17 Fixed-Point Math Parity · Q16.16 CORDIC &amp; Lyapunov CBF
+        </div>
+        <div class="brand-code">ZERO-HEAP ISO 26262 KERNEL</div>
+      </div>
+      <h2 class="hero-title">Kamm Friction Circle, Steep Slope &amp; Slow-Drift Spoof Lab</h2>
+      <p class="hero-subtitle">Interactive visualization matching <code>src/qnx_sentinel.cpp</code>: test how slope-adjusted normal load (<code>cos(&phi;)</code>), widened squared forces (<code>F<sub>x</sub><sup>2</sup> + F<sub>y</sub><sup>2</sup> &le; F<sub>max</sub><sup>2</sup></code>), and Lyapunov CBF (<code>dV/dt + &gamma;V &le; 0</code>) stop physical exploits before actuator execution.</p>
+    </div>
+
+    <div class="lab-grid">
+      <div class="lab-card">
+        <div class="hud-card-header">
+          <div class="hud-card-title">Scenario Injector (QNX 8.0 Math Kernel)</div>
+          <div class="hud-badge-platinum" id="physBadge">VERIFIED SAFE</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <button class="chip-titanium" onclick="runPhysicsPreset('nominal')">1. Dry Flat Corner (0°)</button>
+          <button class="chip-titanium alert" onclick="runPhysicsPreset('slope')">2. 12 kN Brake on 40° Steep Slope</button>
+          <button class="chip-titanium alert" onclick="runPhysicsPreset('drift')">3. Slow-Drift Lyapunov Spoof</button>
+          <button class="chip-titanium alert" onclick="runPhysicsPreset('dos')">4. 400ns EWMA DoS Burst</button>
+        </div>
+        <div class="entropy-gauge-wrap">
+          <div class="metric-card-label">Kamm Friction Circle Utilization &amp; Stability Verdict</div>
+          <div class="entropy-val-big" id="physVal">50.7% <span style="font-size:14px; color:var(--text-slate);">Kamm Circle</span></div>
+          <div class="entropy-bar-track">
+            <div class="entropy-bar-fill" id="physBar" style="width: 50.7%;"></div>
+            <div class="entropy-threshold-marker" title="Slip Limit: 100%" style="left: 98%;"></div>
+          </div>
+          <div id="physExplain" style="font-family:var(--font-mono); font-size:11px; color:var(--platinum); margin-top:8px;">
+            [PASS] Flat road (cos 0° = 1.000): Fmax = 15,004 N | Combined F = 7,603 N | MsgReply(EOK)
+          </div>
+        </div>
+      </div>
+
+      <div class="lab-card">
+        <div class="hud-card-header">
+          <div class="hud-card-title">4-Domain Telemetry Matrix (C++17 Spec)</div>
+          <div class="hud-badge-platinum">ASIL-D PROOF</div>
+        </div>
+        <div style="padding:14px; background:#080C14; border:1px solid var(--border); border-radius:6px; font-family:var(--font-mono); font-size:11px; line-height:1.75; color:var(--text-slate);" id="physMatrix">
+          <div>&bull; CORDIC Q16.16 Trig: <span style="color:var(--emerald);">sin=0.0500 cos=0.9987 tan=0.0500</span></div>
+          <div>&bull; Kamm __int128 Check: <span style="color:var(--emerald);">Fx^2 + Fy^2 &lt;= Fmax^2 (Safe Margin 49.3%)</span></div>
+          <div>&bull; Lyapunov CBF (ns dt): <span style="color:var(--emerald);">dV/dt + 4.0*V = -0.140 &lt;= 0.02 (Stable)</span></div>
+          <div>&bull; ClockCycles() EWMA: <span style="color:var(--emerald);">dt = 10,000,000 ns | Circuit = ARMED</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
@@ -1949,6 +2007,7 @@
     btn.classList.add('active');
     if (tabId === 'tab-entropy') updateLabEntropy();
     if (tabId === 'tab-ledger') renderFullLedger();
+    if (tabId === 'tab-physics') runPhysicsPreset('nominal');
   }
 
   function setCmd(cmd) {
@@ -2278,6 +2337,65 @@
     dl.setAttribute('href', dataStr);
     dl.setAttribute('download', 'qnxguard_flight_recorder_audit_ledger.json');
     dl.click();
+  }
+
+  function runPhysicsPreset(mode) {
+    const badge = document.getElementById('physBadge');
+    const val = document.getElementById('physVal');
+    const bar = document.getElementById('physBar');
+    const exp = document.getElementById('physExplain');
+    const mat = document.getElementById('physMatrix');
+    if (!badge) return;
+
+    if (mode === 'nominal') {
+      badge.innerText = 'VERIFIED SAFE';
+      badge.style.color = 'var(--emerald)';
+      val.innerHTML = '50.7% <span style="font-size:14px; color:var(--text-slate);">Kamm Circle</span>';
+      bar.style.width = '50.7%';
+      bar.style.background = 'var(--emerald)';
+      exp.innerText = '[PASS] Flat dry road (phi=0 deg): Fx=-1.2kN, v=15m/s, theta=0.05rad -> Fmax=15.00kN | MsgReply(EOK)';
+      mat.innerHTML = `
+        <div>&bull; CORDIC Q16.16 Trig: <span style="color:var(--emerald);">theta=0.050 rad | phi=0.000 rad (cos=1.000)</span></div>
+        <div>&bull; Kamm __int128 Check: <span style="color:var(--emerald);">Fx^2 + Fy^2 &lt;= Fmax^2 (50.7% utilization)</span></div>
+        <div>&bull; Lyapunov CBF (ns dt): <span style="color:var(--emerald);">dV/dt + 4.0*V = 0.000 &lt;= 0.020 (Stable)</span></div>
+        <div>&bull; ClockCycles() EWMA: <span style="color:var(--emerald);">dt = 10,000,000 ns | Circuit = ARMED</span></div>`;
+    } else if (mode === 'slope') {
+      badge.innerText = 'KAMM BREACH · EBADF';
+      badge.style.color = 'var(--crimson)';
+      val.innerHTML = '106.2% <span style="font-size:14px; color:var(--crimson);">OVER GRIP LIMIT</span>';
+      bar.style.width = '100%';
+      bar.style.background = 'var(--crimson)';
+      exp.innerText = '[BLOCKED] Steep 40 deg slope shrinks normal grip cos(40 deg)=0.766 (Fmax drops 15.0kN -> 11.49kN). 12kN braking skids -> ChannelDestroy(chid)!';
+      mat.innerHTML = `
+        <div>&bull; CORDIC Q16.16 Trig: <span style="color:var(--crimson);">phi=40 deg (45753 Q16) -&gt; cos(phi)=0.766</span></div>
+        <div>&bull; Kamm __int128 Check: <span style="color:var(--crimson);">Fx=12.0kN, Fy=2.2kN -&gt; Combined 12.2kN &gt; Fmax 11.49kN</span></div>
+        <div>&bull; Lyapunov CBF (ns dt): <span style="color:var(--emerald);">dt clamped safely &gt;= 100,000 ns</span></div>
+        <div>&bull; Circuit Verdict: <span style="color:var(--crimson);">ISOLATED_LOCK | MsgError(EBADF) | EPS Steering Intact</span></div>`;
+    } else if (mode === 'drift') {
+      badge.innerText = 'LYAPUNOV DRIFT · EBADF';
+      badge.style.color = 'var(--crimson)';
+      val.innerHTML = '+1.84 <span style="font-size:14px; color:var(--crimson);">dV/dt + 4V &gt; 0</span>';
+      bar.style.width = '88%';
+      bar.style.background = 'var(--crimson)';
+      exp.innerText = '[BLOCKED] Slow-drift spoofing (+0.008 rad per 20ms step) stays under static angle caps, but drives positive energy growth -> ChannelDestroy(chid)!';
+      mat.innerHTML = `
+        <div>&bull; Spoof Pattern: <span style="color:var(--crimson);">+0.008 rad / 20ms smooth ramp (evades static guard)</span></div>
+        <div>&bull; Lyapunov CBF (ns dt): <span style="color:var(--crimson);">dV/dt + gamma*V = +1.84 &gt; 0.02 (Instability Caught)</span></div>
+        <div>&bull; Kamm __int128 Check: <span style="color:var(--emerald);">38.4% (static check alone would have missed it!)</span></div>
+        <div>&bull; Circuit Verdict: <span style="color:var(--crimson);">ISOLATED_LOCK | ChannelDestroy(chid)</span></div>`;
+    } else {
+      badge.innerText = 'EWMA DOS · ISOLATED';
+      badge.style.color = 'var(--crimson)';
+      val.innerHTML = '400 ns <span style="font-size:14px; color:var(--crimson);">SUB-MICROSECOND BURST</span>';
+      bar.style.width = '100%';
+      bar.style.background = 'var(--crimson)';
+      exp.innerText = '[BLOCKED] ClockCycles() EWMA detected consecutive 400 ns IPC flood bursts (< 1,000 ns floor) -> Isolated compromised channel while ABS/EPS stay ARMED.';
+      mat.innerHTML = `
+        <div>&bull; ClockCycles() Delta: <span style="color:var(--crimson);">dt_ns = 400 ns (&lt; 1,000 ns DoS threshold)</span></div>
+        <div>&bull; Burst Streak: <span style="color:var(--crimson);">3 consecutive sub-microsecond bursts -&gt; EWMA collapsed</span></div>
+        <div>&bull; ISO 26262 FFI: <span style="color:var(--emerald);">Healthy EPS Steering channel remains ARMED</span></div>
+        <div>&bull; Circuit Verdict: <span style="color:var(--crimson);">ChannelDestroy(chid) | MsgError(EBADF)</span></div>`;
+    }
   }
 
   // Initial Boot

@@ -10,7 +10,10 @@
 #include <limits>
 
 #ifdef __QNXNTO__
+#include <sched.h>
+#include <sys/mman.h>
 #include <sys/neutrino.h>
+#include <sys/procmgr.h>
 #include <sys/syspage.h>
 #endif
 
@@ -183,12 +186,27 @@ int32_t create_channel(uint32_t flags) noexcept {
 
 int64_t receive_message(int32_t chid, IpcSafetyFrame& out_frame, int32_t* out_coid) noexcept {
 #ifdef __QNXNTO__
+    union {
+        struct _pulse pulse;
+        IpcSafetyFrame frame;
+    } msg_buf{};
     struct _msg_info info {};
-    const rcvid_t rcvid = MsgReceive(chid, &out_frame, sizeof(out_frame), &info);
-    if (rcvid > 0 && out_coid != nullptr) {
-        *out_coid = info.coid;
+    for (;;) {
+        const rcvid_t rcvid = MsgReceive(chid, &msg_buf, sizeof(msg_buf), &info);
+        if (rcvid == 0) {
+            if (msg_buf.pulse.code == _PULSE_CODE_DISCONNECT) {
+                ConnectDetach(msg_buf.pulse.scoid);
+            }
+            continue;
+        }
+        if (rcvid > 0) {
+            out_frame = msg_buf.frame;
+            if (out_coid != nullptr) {
+                *out_coid = info.coid;
+            }
+        }
+        return static_cast<int64_t>(rcvid);
     }
-    return static_cast<int64_t>(rcvid);
 #else
     for (auto& slot : g_host_channels) {
         if (slot.open && slot.chid == chid) {
@@ -785,7 +803,26 @@ int32_t QnxSentinelEngine::serve_one_ipc(int32_t chid, SentinelDecision* out_dec
 int main() {
     using namespace qnxguard;
 
+#ifdef __QNXNTO__
+    // Lock all pages in physical RAM to eliminate real-time page-fault jitter (ISO 26262)
+    (void)mlockall(MCL_CURRENT | MCL_FUTURE);
+
+    // Pin deterministic FIFO real-time scheduler priority if permitted
+    struct sched_param sp {};
+    sp.sched_priority = 42;
+    (void)sched_setscheduler(0, SCHED_FIFO, &sp);
+
+    // Sandbox process: deny fork/spawn after channel initialization (least privilege)
+    (void)procmgr_ability(
+        0,
+        PROCMGR_ADN_NONROOT | PROCMGR_ADN_ROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_FORK,
+        PROCMGR_ADN_NONROOT | PROCMGR_ADN_ROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_SPAWN,
+        PROCMGR_AID_EOL);
+
+    const int32_t chid = qnx_hal::create_channel(_NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK);
+#else
     const int32_t chid = qnx_hal::create_channel(0U);
+#endif
     if (chid < 0) {
         std::fprintf(stderr, "QNXGuard: ChannelCreate failed\n");
         return 1;

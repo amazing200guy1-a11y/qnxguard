@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SLM:system xmlns:SLM="http://www.qnx.com/slm">
+  <SLM:component name="qnxguard_sentinel">
+    <SLM:command launch="builtin">/proc/boot/qnx_sentinel_qnx8</SLM:command>
+    <SLM:priority>42f</SLM:priority>
+    <SLM:waitfor wait="pathname">/dev/socket</SLM:waitfor>
+    <SLM:stop stop="SIGTERM"/>
+    <SLM:depend>io-sock</SLM:depend>
+  </SLM:component>
+</SLM:system>
