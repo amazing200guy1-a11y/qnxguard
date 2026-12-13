@@ -181,22 +181,22 @@ int32_t create_channel(uint32_t flags) noexcept {
 #endif
 }
 
-int32_t receive_message(int32_t chid, IpcSafetyFrame& out_frame, int32_t* out_coid) noexcept {
+int64_t receive_message(int32_t chid, IpcSafetyFrame& out_frame, int32_t* out_coid) noexcept {
 #ifdef __QNXNTO__
     struct _msg_info info {};
-    const int rcvid = MsgReceive(chid, &out_frame, sizeof(out_frame), &info);
+    const rcvid_t rcvid = MsgReceive(chid, &out_frame, sizeof(out_frame), &info);
     if (rcvid > 0 && out_coid != nullptr) {
         *out_coid = info.coid;
     }
-    return rcvid;
+    return static_cast<int64_t>(rcvid);
 #else
     for (auto& slot : g_host_channels) {
         if (slot.open && slot.chid == chid) {
-            if (slot.count == 0U) return 0;
+            if (slot.count == 0U) return 0LL;
             out_frame = slot.ring[slot.head];
             slot.head = (slot.head + 1U) % slot.ring.size();
             --slot.count;
-            const int32_t rcvid = (chid * 1000) + (++slot.last_rcvid);
+            const int64_t rcvid = static_cast<int64_t>(chid) * 1000LL + (++slot.last_rcvid);
             if (out_coid != nullptr) {
                 *out_coid = chid;
             }
@@ -204,17 +204,17 @@ int32_t receive_message(int32_t chid, IpcSafetyFrame& out_frame, int32_t* out_co
         }
     }
     errno = EBADF;
-    return -1;
+    return -1LL;
 #endif
 }
 
-int32_t reply_message(int32_t rcvid, const SentinelDecision& decision) noexcept {
+int32_t reply_message(int64_t rcvid, const SentinelDecision& decision) noexcept {
 #ifdef __QNXNTO__
-    return MsgReply(rcvid, EOK, &decision, sizeof(decision));
+    return MsgReply(static_cast<rcvid_t>(rcvid), EOK, &decision, static_cast<int>(sizeof(decision)));
 #else
     (void)decision;
     if (rcvid <= 0) return -1;
-    const int32_t chid = rcvid / 1000;
+    const int32_t chid = static_cast<int32_t>(rcvid / 1000LL);
     for (auto& slot : g_host_channels) {
         if (slot.open && slot.chid == chid) {
             slot.has_reply = true;
@@ -226,12 +226,12 @@ int32_t reply_message(int32_t rcvid, const SentinelDecision& decision) noexcept 
 #endif
 }
 
-int32_t reject_message(int32_t rcvid, int32_t err) noexcept {
+int32_t reject_message(int64_t rcvid, int32_t err) noexcept {
 #ifdef __QNXNTO__
-    return MsgError(rcvid, err);
+    return MsgError(static_cast<rcvid_t>(rcvid), err);
 #else
     if (rcvid <= 0) return -1;
-    const int32_t chid = rcvid / 1000;
+    const int32_t chid = static_cast<int32_t>(rcvid / 1000LL);
     for (auto& slot : g_host_channels) {
         if (slot.open && slot.chid == chid) {
             slot.has_reply = true;
@@ -759,9 +759,9 @@ SentinelDecision QnxSentinelEngine::process_frame(const IpcSafetyFrame& frame) n
 int32_t QnxSentinelEngine::serve_one_ipc(int32_t chid, SentinelDecision* out_decision) noexcept {
     IpcSafetyFrame frame{};
     int32_t coid = -1;
-    const int32_t rcvid = qnx_hal::receive_message(chid, frame, &coid);
+    const int64_t rcvid = qnx_hal::receive_message(chid, frame, &coid);
     if (rcvid <= 0) {
-        return rcvid;
+        return static_cast<int32_t>(rcvid);
     }
     frame.channel_id = chid;
     const SentinelDecision decision = process_frame(frame);

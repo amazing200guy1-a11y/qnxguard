@@ -182,9 +182,9 @@ uint64_t cycles_per_second() noexcept;
 uint64_t cycles_to_ns(uint64_t delta_cycles, uint64_t cps) noexcept;
 
 int32_t create_channel(uint32_t flags = 0U) noexcept;
-int32_t receive_message(int32_t chid, IpcSafetyFrame& out_frame, int32_t* out_coid = nullptr) noexcept;
-int32_t reply_message(int32_t rcvid, const SentinelDecision& decision) noexcept;
-int32_t reject_message(int32_t rcvid, int32_t err) noexcept;
+int64_t receive_message(int32_t chid, IpcSafetyFrame& out_frame, int32_t* out_coid = nullptr) noexcept;
+int32_t reply_message(int64_t rcvid, const SentinelDecision& decision) noexcept;
+int32_t reject_message(int64_t rcvid, int32_t err) noexcept;
 int32_t destroy_channel(int32_t chid) noexcept;
 bool is_channel_alive(int32_t chid) noexcept;
 
